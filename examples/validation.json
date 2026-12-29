@@ -1,0 +1,9 @@
+{
+  "scenario": "azure-later",
+  "workers": 12,
+  "queue": 96,
+  "per_tenant": 0,
+  "quantum": 8,
+  "target_ms": 500,
+  "weights": {"chat":24, "code":1}
+}

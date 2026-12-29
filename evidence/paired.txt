@@ -1,0 +1,28 @@
+QueueWeave 1.0.0 | seeds 0..31 | workers 4 | queue 96 | per-tenant 0 | quantum 8 | target 500ms
+
+Paired with FIFO. Higher/same/lower count seed-level SLO rates. Deltas are paired medians.
+Scenario  Policy  Higher   Same  Lower  SLO (pp)  TTFT p95 (ms)  p95 pairs
+burst     rr          32      0      0     +8.43         +549.0         32
+burst     drr         32      0      0    +73.49         +784.5         32
+steady    rr           0     32      0     +0.00           +0.0         32
+steady    drr          0     32      0     +0.00           +0.0         32
+deadline  rr           2      7     23     -2.63          +29.5         32
+deadline  drr         32      0      0    +31.58          -41.0         32
+skew      rr           0      0     32     -9.90         +536.0         32
+skew      drr          3      2     27     -4.17         +449.5         32
+
+All arrivals count toward SLO. Tenant columns show median completed-only TTFT p95 in ms.
+Scenario  Policy  Arrivals   Done  Timeout  Reject   Hits       Chat     Search      Batch
+burst     fifo       2656   2656        0       0    241     1157.0     1150.5     1145.5
+burst     rr         2656   2656        0       0    474     1717.5      850.0     1529.0
+burst     drr        2656   2656        0       0   2209      263.0      280.5     2517.0
+steady    fifo       3520   3520        0       0   3520       32.0       38.0       56.0
+steady    rr         3520   3520        0       0   3520       32.0       38.0       56.0
+steady    drr        3520   3520        0       0   3520       32.0       38.0       56.0
+deadline  fifo       3648   1983     1665       0   1850      351.5      532.0      476.0
+deadline  rr         3648   1888     1760       0   1751      348.0      424.0      613.0
+deadline  drr        3648   3156      492       0   3019      314.0      397.0      796.5
+skew      fifo       3072   3072        0       0   1641      876.5      909.0      865.0
+skew      rr         3072   3072        0       0   1338     1444.5      893.0      204.0
+skew      drr        3072   3072        0       0   1519      789.0     1350.0      200.5
+A dash means no observations. Brackets show the valid seed count if fewer than requested.

@@ -1,0 +1,10 @@
+ok  	queueweave/cmd/offline	1.483s	coverage: 26.1% of statements
+ok  	queueweave/cmd/queueweave	10.289s	coverage: 69.5% of statements
+ok  	queueweave/cmd/streamcheck	9.739s	coverage: 92.1% of statements
+ok  	queueweave/cmd/study	7.775s	coverage: 92.9% of statements
+ok  	queueweave/internal/arrival	6.125s	coverage: 100.0% of statements
+ok  	queueweave/internal/desk	2.194s	coverage: 94.9% of statements
+ok  	queueweave/internal/gateway	2.827s	coverage: 97.0% of statements
+ok  	queueweave/internal/lab	0.770s	coverage: 96.6% of statements
+ok  	queueweave/internal/sched	0.382s	coverage: 99.1% of statements
+ok  	queueweave/internal/sim	0.094s	coverage: 92.6% of statements

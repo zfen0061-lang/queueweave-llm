@@ -1,0 +1,13 @@
+EXPECTED FAILURE (isolated exercise)
+=== RUN   TestExpiredLaneCannotPassEarlierTenantOnReentry
+    pool_test.go:338: returning tenant inherited its expired lane position
+--- FAIL: TestExpiredLaneCannotPassEarlierTenantOnReentry (0.10s)
+FAIL
+FAIL	queueweave/internal/gateway	2.125s
+FAIL
+
+REFERENCE (original sources unchanged)
+=== RUN   TestExpiredLaneCannotPassEarlierTenantOnReentry
+--- PASS: TestExpiredLaneCannotPassEarlierTenantOnReentry (0.10s)
+PASS
+ok  	queueweave/internal/gateway	2.452s

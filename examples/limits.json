@@ -1,0 +1,10 @@
+{
+ "scenario": "deadline",
+ "seed": 17,
+ "workers": 3,
+ "queue": 16,
+ "per_tenant": 9,
+ "quantum": 8,
+ "weights": {"batch": 1, "chat": 2, "search": 1},
+ "target_ms": 400
+}

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QueueWeave · 调度实验台</title>
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%235346da' rx='11'/%3E%3Cpath d='M7 13h8l10 14h8M7 27h8l10-14h8' stroke='white' fill='none' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+ <div class="wrap topbar">
+  <div class="brand">
+   <svg viewBox="0 0 38 38" width="35" height="35" aria-hidden="true">
+    <rect width="38" height="38" x="0" y="0" rx="11" fill="#5145cd"/>
+    <path d="M7 12h5q3 0 5 4l5 7q2 3 5 3h4" fill="none" stroke="#c5c2ff" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M7 26h5q3 0 5-4l5-7q2-3 5-3h4" fill="none" stroke="white" stroke-width="3.2" stroke-linecap="round"/>
+   </svg>
+   QueueWeave
+  </div>
+  <nav id="views" aria-label="Views">
+   <button data-nav="lab" class="nav selected"><i data-i="lab"></i><span data-t="replay">实验回放</span></button>
+   <button data-nav="log" class="nav"><i data-i="list"></i><span data-t="requests">请求明细</span></button>
+   <button data-nav="live" hidden class="nav"><i data-i="pulse"></i><span data-t="live">流式实测</span></button>
+   <button data-nav="guide" class="nav"><i data-i="book"></i><span data-t="guide">实验手册</span></button>
+  </nav>
+  <div class="util"><span id="env"><b></b><span id="mode">本地计算</span></span><span class="vline"></span><button class="text-btn" id="lang" aria-label="English">EN</button></div>
+ </div>
+</header>
+<main class="wrap">
+ <div id="startup" class="box" role="status">正在启动本地计算引擎… · Starting the local engine…</div>
+ <div id="error" hidden role="alert"></div>
+ <section id="lab" hidden>
+  <div class="pagehead">
+   <div><h1 data-t="title"></h1><p class="sub" data-t="subtitle"></p></div>
+   <div class="actions">
+    <button class="btn" id="import"><i data-i="upload"></i><span data-t="import"></span></button><input type="file" id="file" accept=".json,application/json" hidden>
+    <div class="menu-anchor">
+     <button class="btn primary" id="export" aria-controls="exports" aria-expanded="false"><i data-i="download"></i><span data-t="export"></span><i data-i="down"></i></button>
+     <div class="popup box" id="exports" hidden>
+      <button data-dl="input"><i data-i="repeat"></i><span data-t="input"></span></button>
+      <button data-dl="json"><i data-i="file"></i><span data-t="full"></span></button>
+      <button data-dl="csv"><i data-i="list"></i><span data-t="csv"></span></button>
+      <button data-dl="md"><i data-i="book"></i><span data-t="md"></span></button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <div class="workspace">
+   <aside class="box settings">
+    <div class="row"><h2><i data-i="tune"></i><span data-t="settings"></span></h2><button id="reset" class="link"><i data-i="reset"></i><span data-t="reset"></span></button></div>
+    <div class="block workload">
+     <label for="scenario" data-t="scenario"></label>
+     <select id="scenario"></select>
+     <div id="estimates" hidden><label id="estLabel" for="estimate"></label><select id="estimate"></select></div>
+     <p id="desc" class="small"></p>
+     <div id="arrivals"></div>
+     <div class="row tiny"><span id="sample"></span><button class="quiet" id="shuffle"><i data-i="shuffle"></i><span id="seedLabel"></span></button></div>
+     <button class="link" id="loadCase"><span data-t="case"></span><i data-i="arrow"></i></button>
+    </div>
+    <div class="block">
+     <div id="params"></div>
+     <details id="advanced">
+      <summary><span data-t="advanced"></span><i data-i="down"></i></summary>
+      <div id="extra"></div>
+      <div id="weights"></div>
+     </details>
+    </div>
+    <div class="note"><i data-i="info"></i><span data-t="virtual"></span></div>
+   </aside>
+   <div class="results">
+    <div class="compare">
+     <div class="row"><span class="base" data-t="baseline"></span><i data-i="arrow"></i><strong id="policyName"></strong></div>
+     <div class="segments" id="policies"><button data-p="rr" aria-pressed="false">RR</button><button data-p="drr" aria-pressed="true">DRR</button></div>
+    </div>
+    <div class="kpis" id="kpis" aria-live="polite"></div>
+    <div class="note" id="caseNotice" hidden></div>
+    <div class="box timeline">
+     <div class="row t-head"><h2 data-t="timeline"></h2><div id="legend"></div></div>
+    <div id="windowTools"><div id="timeWindow" hidden></div><div id="workerWindow" hidden></div></div>
+     <div class="chart-area" id="plot"><canvas id="chart" tabindex="0" role="img"></canvas><div id="tip" hidden></div></div>
+     <div class="transport">
+      <button id="play" class="btn round"><i data-i="play"></i></button>
+      <span id="clock" class="num"></span>
+      <input id="scrub" type="range" min="0" max="1000" step="1" value="1000">
+      <select id="speed" class="compact" aria-label="Playback speed">
+       <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
+      </select>
+     </div>
+     <div id="selected"></div>
+    </div>
+    <div class="box tenants">
+      <div class="row t-head"><h2 data-t="tenants"></h2><button class="link" data-go="log"><span data-t="allRequests"></span><i data-i="right"></i></button></div>
+      <div class="table-wrap"><table id="tenantTable"></table></div>
+      <div id="takeaway" class="note"></div>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section id="log" hidden>
+  <div class="pagehead"><div><h1 data-t="requests"></h1><p class="sub" id="logSummary"></p></div><button class="btn" data-dl="csv"><i data-i="download"></i><span data-t="csv"></span></button></div>
+  <div class="box logBody">
+   <div class="filters">
+    <div class="searchfield"><i data-i="find"></i><input id="search" type="search" autocomplete="off"></div>
+    <select id="logTenant"></select><select id="logStatus"></select>
+    <select id="logPolicy" aria-label="Policy"><option value="fifo">FIFO</option><option value="rr">RR</option><option value="drr" selected>DRR</option></select>
+    <button id="clear" class="link" data-t="clear"></button>
+   </div>
+   <div class="table-wrap"><table id="records"></table></div>
+   <div class="row paginator"><div id="logCount"></div><div class="row"><button id="prev" class="btn"><i data-i="left"></i></button><span id="pageNum" class="num"></span><button id="next" class="btn"><i data-i="right"></i></button></div></div>
+  </div>
+ </section>
+ <section id="live" hidden></section>
+ <section id="guide" hidden></section>
+ <footer><span id="foot"></span><span id="digest" class="num"></span></footer>
+</main>
+<dialog id="detail"><div id="detailBody"></div></dialog>
+<div id="toast" hidden role="status"></div>
+<script src="app.js"></script>
+</body></html>

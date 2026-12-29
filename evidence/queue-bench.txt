@@ -1,0 +1,18 @@
+goos: windows
+goarch: amd64
+pkg: queueweave/internal/sched
+cpu: Intel(R) Core(TM) i9-14900HX
+BenchmarkDispatchAndReadmit/fifo-4         	 2195764	       178.5 ns/op	      96 B/op	       2 allocs/op
+BenchmarkDispatchAndReadmit/fifo-4         	 1857292	       188.5 ns/op	      96 B/op	       2 allocs/op
+BenchmarkDispatchAndReadmit/fifo-4         	 1889593	       187.4 ns/op	      96 B/op	       2 allocs/op
+BenchmarkDispatchAndReadmit/rr-4           	 1916013	       168.5 ns/op	      96 B/op	       2 allocs/op
+BenchmarkDispatchAndReadmit/rr-4           	 2225678	       166.5 ns/op	      96 B/op	       2 allocs/op
+BenchmarkDispatchAndReadmit/rr-4           	 2573102	       177.0 ns/op	      96 B/op	       2 allocs/op
+BenchmarkDispatchAndReadmit/drr-4          	 1299751	       235.2 ns/op	      96 B/op	       2 allocs/op
+BenchmarkDispatchAndReadmit/drr-4          	 1852189	       200.8 ns/op	      96 B/op	       2 allocs/op
+BenchmarkDispatchAndReadmit/drr-4          	 1785572	       171.0 ns/op	      96 B/op	       2 allocs/op
+BenchmarkCancelAndReadmit-4                	 1884916	       179.5 ns/op	      96 B/op	       2 allocs/op
+BenchmarkCancelAndReadmit-4                	 2422603	       177.1 ns/op	      96 B/op	       2 allocs/op
+BenchmarkCancelAndReadmit-4                	 2083734	       188.8 ns/op	      96 B/op	       2 allocs/op
+PASS
+ok  	queueweave/internal/sched	7.457s

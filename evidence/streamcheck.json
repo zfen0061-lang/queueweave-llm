@@ -1,0 +1,18 @@
+{
+  "policy": "drr",
+  "requests": 48,
+  "workers": 4,
+  "queue_capacity": 16,
+  "clients": 48,
+  "completed": 17,
+  "timed_out": 3,
+  "pre_admission_timeouts": 0,
+  "rejected": 28,
+  "tokens_checked": 117,
+  "ttft_ms": {
+    "samples": 18,
+    "p50": 34.626,
+    "p95": 92.833
+  },
+  "released": true
+}

@@ -1,0 +1,26 @@
+QueueWeave 1.0.0 | Azure 2023 public arrivals | simulated durations
+12 workers, 96 waiting slots, quantum 8, code weight 1, TTFT target 500 ms.
+Maximize all hits subject to at least FIFO chat hits. Tie: fewer rejections, then lower weight.
+FIFO has weight 0 in the selection rule. P95 includes completions only.
+
+Selection 18:19:04-18:27:04 (3784 arrivals)
+Policy   Chat wt  Chat hits   Code hits   All hits   Rate     Reject   TTFT p95 ms
+FIFO           -  1066/2365    187/1419       1253  33.11%      318          7522
+DRR            1   850/2365    933/1419       1783  47.12%       25         14228
+DRR            2   868/2365    594/1419       1462  38.64%      106         12531
+DRR            3   878/2365    519/1419       1397  36.92%      173         11918
+DRR            4   896/2365    401/1419       1297  34.28%      241         11009
+DRR            6  1092/2365    316/1419       1408  37.21%      339          9016
+DRR            8  1130/2365    227/1419       1357  35.86%      408         10166
+DRR           12  1321/2365    201/1419       1522  40.22%      400         11839
+DRR           16  1407/2365    179/1419       1586  41.91%      428         11643
+DRR           24  1493/2365    166/1419       1659  43.84%      476         15178
+Frozen chat weight = 24 (0 means FIFO)
+
+Later window 18:27:04-18:35:04 (3921 arrivals)
+Policy   Chat wt  Chat hits   Code hits   All hits   Rate     Reject   TTFT p95 ms
+FIFO           -  1037/2486    150/1435       1187  30.27%      183          4215
+DRR            1   888/2486    821/1435       1709  43.59%      109          6862
+DRR           24  1500/2486    144/1435       1644  41.93%      291          9019
+Against FIFO: chat hits +463, code hits -6, total hits +457, rejections +108.
+Holdout criterion: PASS. One adjacent time block, simulated service, no production guarantee.
