@@ -30,7 +30,11 @@ func New(streams http.Handler) http.Handler {
 			failure(w, http.StatusRequestEntityTooLarge, "invalid body or more than 6 MiB")
 			return
 		}
-		output, err := lab.ReplayJSON(data)
+		replay := lab.ReplayJSON
+		if csvReplay(r) {
+			replay = lab.ReplayCSV
+		}
+		output, err := replay(data)
 		if err != nil {
 			failure(w, 400, err.Error())
 			return
@@ -63,13 +67,18 @@ func New(streams http.Handler) http.Handler {
 				return
 			}
 			kind, _, _ := strings.Cut(r.Header.Get("Content-Type"), ";")
-			if !strings.EqualFold(strings.TrimSpace(kind), "application/json") {
+			if !strings.EqualFold(strings.TrimSpace(kind), "application/json") && !csvReplay(r) {
 				failure(w, 415, "expected application/json")
 				return
 			}
 		}
 		mux.ServeHTTP(w, r)
 	})
+}
+
+func csvReplay(r *http.Request) bool {
+	kind, _, _ := strings.Cut(r.Header.Get("Content-Type"), ";")
+	return r.URL.Path == "/api/replay" && strings.EqualFold(strings.TrimSpace(kind), "text/csv")
 }
 
 // Asset exposes the same dependency-free bundle to the native server and

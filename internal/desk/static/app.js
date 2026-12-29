@@ -12,7 +12,7 @@ const esc = x => String(x).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"
 const texts = {
  replay:["实验回放","Replay"],requests:["请求明细","Requests"],guide:["实验手册","Field guide"],live:["流式实测","Live streams"],
  title:["调度策略对比","Scheduling lab"], subtitle:["同一组请求，比较不同调度策略下的响应时间与资源分配。","Replay the same arrivals under different scheduling policies."],
- import:["导入轨迹","Import trace"],export:["导出实验","Export"],input:["可重放配置 · JSON","Replay input · JSON"],full:["完整结果 · JSON","Full results · JSON"],csv:["请求明细 · CSV","Request log · CSV"],md:["实验简报 · Markdown","Summary · Markdown"],
+ import:["导入 JSON / CSV","Import JSON / CSV"],csvTemplate:["下载时间戳 CSV 模板","Download timing CSV"],export:["导出实验","Export"],input:["可重放配置 · JSON","Replay input · JSON"],full:["完整结果 · JSON","Full results · JSON"],csv:["请求明细 · CSV","Request log · CSV"],md:["实验简报 · Markdown","Summary · Markdown"],
  settings:["实验设置","Configuration"],reset:["重置","Reset"],scenario:["流量场景","Workload"],advanced:["高级设置","Advanced"],virtual:["回放按虚拟时钟计算，服务时长为模拟值。","Virtual clock with simulated service times."],
  azure:["Azure · 公开请求","Azure · Public trace"],"azure-pooled":["Azure · 全局估计","Azure · Pooled"],"azure-oracle":["Azure · 事后对照","Azure · Hindsight"],
  azureDesc:["公开到达时间与长度，模拟服务时长。前 2 分钟校准，后 8 分钟回放。","Public arrivals and lengths, modeled service. 2 min for calibration, 8 for replay."],
@@ -153,23 +153,33 @@ function showView(v,scroll=true){
  $("exports").hidden=true;$("export").setAttribute("aria-expanded","false");
  if(scroll)window.scrollTo({top:0});
 }
-async function engine(src){
- if(offline)return JSON.parse(window.queueWeaveReplay(src));
- const response=await fetch("/api/replay",{method:"POST",headers:{"Content-Type":"application/json"},body:src});
+async function engine(src,csv){
+ if(offline)return JSON.parse(csv?window.queueWeaveReplay(src,"csv"):window.queueWeaveReplay(src));
+ const response=await fetch("/api/replay",{method:"POST",headers:{"Content-Type":csv?"text/csv":"application/json"},body:src});
  return await response.json();
+}
+// The controls can lead the latest completed report by a debounce interval
+// and an HTTP round trip. Do not export the previous experiment during it.
+function computing(active){
+ $("export").disabled=active||!book;
+ $("export").setAttribute("aria-busy",String(active));
+ each("[data-dl]:not([data-dl=timings])",b=>b.disabled=active||!book);
+ if(active){$("exports").hidden=true;$("export").setAttribute("aria-expanded","false")}
 }
 function schedule(){
  requestNo++;
+ computing(true);
  clearTimeout(pending);
  pending=setTimeout(()=>run(),65);
 }
-async function run(customText,initial=false){
+async function run(customText,initial=false,csv=false){
  clearTimeout(pending);
  const n=++requestNo;
+ computing(true);
  pause();
  const src=customText??JSON.stringify(cfg);
  try{
-  const data=await engine(src);
+  const data=await engine(src,csv);
   if(n!==requestNo)return;
   if(data.error)throw Error(data.error);
   const old=book;
@@ -190,12 +200,14 @@ async function run(customText,initial=false){
   if(newTrace)resetFilters();
   renderStudy();renderFilters();
   if(view==="log")renderLog();
-  if(customText!==undefined)notify(tr("已载入 ","Loaded ")+data.trace.length+tr(" 条请求"," requests"));
+  if(customText!==undefined)notify(tr("已载入 ","Loaded ")+data.trace.length+tr(" 条请求"," requests")+(csv?tr(" · 已替换租户名并扣除原排队时间"," · Tenant aliases, original wait removed"):""));
  }catch(e){
   if(n!==requestNo)return;
   $("startup").hidden=true;
   if(book){cfg={...book.config,weights:{...book.config.weights}};if(cfg.scenario==="custom")cfg.trace=book.trace;controls();weightControls()}
   reportError(tr("无法运行实验 · ","Experiment failed · ")+e.message);
+ }finally{
+  if(n===requestNo)computing(false);
  }
 }
 function wire(){
@@ -217,8 +229,19 @@ function wire(){
  $("file").onchange=async e=>{
   const file=e.target.files[0];e.target.value="";if(!file)return;
   if(file.size>maxBytes){reportError(tr("文件超过 6 MiB","File exceeds 6 MiB"));return}
-  try{const raw=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());await run(raw)}
-  catch(err){reportError(err.message)}
+  clearTimeout(pending);
+  const id=++requestNo;
+  computing(true);
+  try{
+   const raw=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+   if(id===requestNo)await run(raw,false,/\.csv$/i.test(file.name));
+  }catch(err){
+   if(id===requestNo){
+    cfg={...book.config,weights:{...book.config.weights}};
+    if(cfg.scenario==="custom")cfg.trace=book.trace;
+    controls();weightControls();computing(false);reportError(err.message);
+   }
+  }
  };
  $("export").onclick=()=>{
   const menu=$("exports");menu.hidden=!menu.hidden;

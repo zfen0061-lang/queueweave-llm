@@ -14,8 +14,10 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
 	"text/tabwriter"
 	"time"
 
@@ -31,7 +33,7 @@ const help = `QueueWeave · multi-tenant scheduling lab
   queueweave version           print the engine version
   queueweave <command> -h      show command flags
 
-No account or model needed. All service durations are simulated.
+No account or model needed. Use -in timings.csv to replay completed calls.
 The Azure 2023 sample (Microsoft AzurePublicDataset, CC BY 4.0) uses
 public arrivals and token counts. See docs/azure.md for attribution.`
 
@@ -72,7 +74,7 @@ func replay(args []string, out io.Writer) error {
 	c := lab.Default()
 	f := flag.NewFlagSet("replay", flag.ContinueOnError)
 	common(f, &c)
-	input := f.String("in", "", "configuration or trace JSON file, or - for stdin; exclusive with tuning flags")
+	input := f.String("in", "", "configuration or trace JSON (use - for stdin), or a .csv file of completed requests")
 	format := f.String("format", "table", "table, json, config or trace")
 	f.StringVar(&c.Scenario, "scenario", c.Scenario, "burst, steady, deadline, skew, azure, azure-pooled, azure-oracle or azure-later")
 	f.IntVar(&c.Seed, "seed", c.Seed, "non-negative preset seed")
@@ -84,13 +86,17 @@ func replay(args []string, out io.Writer) error {
 		return errors.New("unexpected positional argument")
 	}
 	if *input != "" {
+		csv := strings.EqualFold(filepath.Ext(*input), ".csv")
 		options := false
 		f.Visit(func(v *flag.Flag) {
-			if v.Name != "in" && v.Name != "format" {
+			if v.Name != "in" && v.Name != "format" && (!csv || v.Name == "seed" || v.Name == "scenario") {
 				options = true
 			}
 		})
 		if options {
+			if csv {
+				return errors.New("a CSV workload cannot be combined with -seed or -scenario")
+			}
 			return errors.New("put the tuning flags in the input configuration when using -in")
 		}
 		file := os.Stdin
@@ -109,7 +115,13 @@ func replay(args []string, out io.Writer) error {
 		if len(data) > lab.MaxBytes {
 			return errors.New("input exceeds 6 MiB")
 		}
-		c, e = lab.Parse(data)
+		if csv {
+			var imported lab.Config
+			imported, e = lab.ParseCSV(data)
+			c.Scenario, c.Trace = imported.Scenario, imported.Trace
+		} else {
+			c, e = lab.Parse(data)
+		}
 		if e != nil {
 			return e
 		}

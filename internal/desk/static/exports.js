@@ -46,11 +46,12 @@ function download(kind){
  }else if(kind==="json")data=JSON.stringify(book);
  else if(kind==="md"){data=summaryText();ext="md";mime="text/markdown"}
  else if(kind==="csv"){data=csvReport();ext="csv";mime="text/csv"}
+ else if(kind==="timings"){data=timingSample;ext="csv";mime="text/csv"}
  else if(kind==="example")data=JSON.stringify(demo,null,2);
  else return;
  const a=document.createElement("a");
  a.href=URL.createObjectURL(new Blob([data],{type:mime+";charset=utf-8"}));
- a.download="queueweave-"+(kind==="example"?"example":book.trace_sha256.slice(0,10)+"-"+kind)+"."+ext;
+ a.download=kind==="timings"?"timings.csv":"queueweave-"+(kind==="example"?"example":book.trace_sha256.slice(0,10)+"-"+kind)+"."+ext;
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
  notify(tr("已生成 ","Prepared ")+a.download);
 }

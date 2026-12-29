@@ -16,10 +16,17 @@ func replay(this js.Value, args []js.Value) (result any) {
 			result = failure(fmt.Sprintf("engine failed: %v", r))
 		}
 	}()
-	if len(args) != 1 || args[0].Type() != js.TypeString {
-		return failure("expected a JSON string")
+	if (len(args) != 1 && len(args) != 2) || args[0].Type() != js.TypeString {
+		return failure("expected one input string")
 	}
-	output, err := lab.ReplayJSON([]byte(args[0].String()))
+	run := lab.ReplayJSON
+	if len(args) == 2 {
+		if args[1].Type() != js.TypeString || args[1].String() != "csv" {
+			return failure("expected the csv format")
+		}
+		run = lab.ReplayCSV
+	}
+	output, err := run([]byte(args[0].String()))
 	if err != nil {
 		return failure(err.Error())
 	}

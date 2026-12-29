@@ -6,6 +6,8 @@ A local Go lab for deciding which request gets a scarce streaming worker. Compar
 
 **Try it in 30 seconds.** Choose **EN** and **Replay 3,921 public arrivals**. Lower the chat weight from 24 to 1. The overall hit rate rises while fewer chat requests hit their target. No API key, model or sign-up required.
 
+**Try your own timings.** Download the [five-row CSV template](examples/timings.csv) or choose **Download timing CSV** in the lab. Select **Import JSON / CSV**. Set one worker, four waiting slots, a 65 ms target and quantum 4. FIFO completes 2 jobs and DRR completes 5. The importer subtracts the original wait and replaces tenant labels. [Column guide and limits](docs/timings.md)
+
 For native streams, run `go run ./cmd/queueweave serve -port 0` from the source root and open the printed loopback address.
 
 ![Public-arrival validation experiment](docs/validation.png)
@@ -31,6 +33,7 @@ The application has no third-party Go dependencies. From the module root with Go
 ```sh
 go test ./...
 go run ./cmd/queueweave replay -in examples/validation.json
+go run ./cmd/queueweave replay -in examples/timings.csv -workers 1 -queue 4 -target-ms 65 -quantum 4
 go run ./cmd/study -decision
 go run ./cmd/study -azure
 go run ./cmd/study
@@ -56,6 +59,6 @@ Choose **EN** at the top right and **Replay 3,921 public arrivals**. The sample 
 
 ## Contributing
 
-Have a counterexample? [Share a minimal synthetic trace](https://github.com/zfen0061-lang/queueweave-llm/issues/new), the settings, the observed order and what you expected. Remove real prompts, customer IDs and credentials. See [the contributor guide](CONTRIBUTING.md).
+Have a counterexample? [Share a minimal synthetic trace](https://github.com/zfen0061-lang/queueweave-llm/issues/new?template=replay.md), the settings, the observed order and what you expected. Remove real prompts, customer IDs and credentials. See [the contributor guide](CONTRIBUTING.md).
 
 The code is [MIT licensed](LICENSE). The excerpts from the Azure dataset retain [CC BY 4.0 attribution](NOTICE.md).

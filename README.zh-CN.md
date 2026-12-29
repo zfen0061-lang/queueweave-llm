@@ -8,6 +8,8 @@ QueueWeave 是一个 Go 多租户调度实验台。它把两个问题分开验�
 
 **30 秒试用**　打开[实验台](https://zfen0061-lang.github.io/queueweave-llm/)，点击「复现实验 · 3,921 条公开请求」。把对话权重从 24 改成 1。观察总达标率和对话达标数分别往哪个方向变。
 
+**换成自己的日志**　在实验台下载[时间戳 CSV 模板](examples/timings.csv)，选择「导入 JSON / CSV」。设 1 个并发槽位、4 个排队名额、65 毫秒目标和 4 个配额单位。样例中 FIFO 完成 2 条，DRR 完成 5 条。导入时自动扣除原排队时间并替换租户名。[查看格式和适用范围](docs/timings.md#用自己的日志回放)
+
 想从源码启动时，在模块根目录运行 `go run ./cmd/queueweave serve -port 0`，用浏览器打开终端打印的本机地址。
 
 ![QueueWeave 离线实验台的双时间线与租户指标](docs/console.png)

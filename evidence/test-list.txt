@@ -2,6 +2,7 @@ queueweave/cmd/offline TestBundle
 queueweave/cmd/offline TestBundleRejectsInvalidParts
 queueweave/cmd/queueweave TestBadFlagsAndFiles
 queueweave/cmd/queueweave TestCLINoCompletedLatency
+queueweave/cmd/queueweave TestCSVCommandRoundTrip
 queueweave/cmd/queueweave TestHelpAndVersion
 queueweave/cmd/queueweave TestLargeReplayExports
 queueweave/cmd/queueweave TestPresetRoundTrip
@@ -28,10 +29,13 @@ queueweave/internal/arrival TestInvalidInput
 queueweave/internal/arrival TestLaterCannotRefitOnSelectionOrValidation
 queueweave/internal/arrival TestLaterWindow
 queueweave/internal/arrival TestRecordedWindows
+queueweave/internal/desk TestCSVReplayRoutes
+queueweave/internal/desk TestCSVWidthBoundRespectsQuotedCommas
 queueweave/internal/desk TestConsoleRoutes
 queueweave/internal/desk TestLiveAndVirtualIsolation
 queueweave/internal/desk TestRejectedPostsNeverReachStreamHandler
 queueweave/internal/desk TestReplayEqualsBrowserEngine
+queueweave/internal/desk TestTimingTemplateMatchesRepository
 queueweave/internal/gateway TestActiveDeadlineIsSSE
 queueweave/internal/gateway TestActiveTimeoutBeforeFirstToken
 queueweave/internal/gateway TestBlockedWriteReleasesWorkerOnCancellation
@@ -48,6 +52,11 @@ queueweave/internal/gateway TestPendingDeadlineIsHTTP504
 queueweave/internal/gateway TestRoutingAndNew
 queueweave/internal/gateway TestStrictRequestValidation
 queueweave/internal/lab TestBusyTimeBeyondInt32
+queueweave/internal/lab TestCSVHandTraceMatchesEveryPolicy
+queueweave/internal/lab TestCSVInvalidRowsDoNotLeakData
+queueweave/internal/lab TestCSVLimits
+queueweave/internal/lab TestCSVMaxIntAndDuration
+queueweave/internal/lab TestCSVReorderedPrivateInput
 queueweave/internal/lab TestDirectTrace
 queueweave/internal/lab TestExplicitNullAndPadding
 queueweave/internal/lab TestInputDefaultsAndFieldOrder

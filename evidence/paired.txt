@@ -1,4 +1,4 @@
-QueueWeave 1.0.0 | seeds 0..31 | workers 4 | queue 96 | per-tenant 0 | quantum 8 | target 500ms
+QueueWeave 1.1.0 | seeds 0..31 | workers 4 | queue 96 | per-tenant 0 | quantum 8 | target 500ms
 
 Paired with FIFO. Higher/same/lower count seed-level SLO rates. Deltas are paired medians.
 Scenario  Policy  Higher   Same  Lower  SLO (pp)  TTFT p95 (ms)  p95 pairs

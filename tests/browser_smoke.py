@@ -115,6 +115,48 @@ def replay_checks(page, target, offline, screenshots):
     restored = json.loads(download(page, "json"))
     assert original["runs"] == restored["runs"]
     assert original["trace_sha256"] == restored["trace_sha256"]
+    # Apply a real CSV template in both modes, then try to replace it with
+    # an incomplete call. The previous valid replay must remain available.
+    with page.expect_download() as capture:
+        page.locator("#csvTemplate").click()
+    template = capture.value.path().read_bytes()
+    assert capture.value.suggested_filename == "timings.csv"
+    def import_csv(body):
+        page.locator("#file").set_input_files(
+            {"name": "timing.CSV", "mimeType": "text/csv", "buffer": body}
+        )
+    import_csv(template)
+    expect(page.locator("#sample")).to_contain_text("5 requests")
+    example = json.loads(download(page, "input"))
+    assert example["trace"][1] == {
+        "id":"req-2","tenant":"tenant-1","at_ms":3,
+        "service_ms":180,"first_ms":20,"deadline_ms":0,"cost":36
+    }
+    for field, value in (("workers","1"), ("queue","4"), ("target_ms","65")):
+        page.locator("#n-"+field).fill(value)
+        page.locator("#n-"+field).press("Enter")
+    if not page.locator("#n-quantum").is_visible():
+        page.locator("#advanced summary").click()
+    # Check synchronously during the debounce window. Waiting for a rounded
+    # rate alone can select a previous experiment with the same rate.
+    expect(page.locator("#export")).to_be_enabled()
+    assert page.evaluate("""() => {
+        const field = document.getElementById('n-quantum');
+        field.value = '4';
+        field.dispatchEvent(new Event('change'));
+        return document.getElementById('export').disabled;
+    }""")
+    expect(page.locator("#export")).to_be_enabled()
+    expect(page.locator("#kpis")).to_contain_text("60.0%")
+    tuned = json.loads(download(page, "json"))
+    assert {k:tuned["config"][k] for k in ("workers","queue","target_ms","quantum")} == {
+        "workers":1, "queue":4, "target_ms":65, "quantum":4
+    }, tuned["config"]
+    assert [r["overall"]["completed"] for r in tuned["runs"]] == [2,2,5]
+    import_csv(template.replace(b"completed", b"cancelled"))
+    expect(page.locator("#error")).to_contain_text("CSV line 3")
+    previous = json.loads(download(page, "json"))
+    assert previous == tuned, (previous["config"],tuned["config"])
     # Imported identifiers are plain text. Quoted CSV also protects formula-like labels.
     row = {"id":'=A1,"<canvas>"', "tenant":"__proto__", "service_ms":3, "cost":4,
            "first_ms":2, "at_ms":0, "deadline_ms":1}
@@ -160,7 +202,14 @@ def compare_engines(page, exe, base):
             assert json.load(r) == ref
         wasm = page.evaluate("wire => window.queueWeaveReplay(wire)", wire)
         assert json.loads(wasm) == ref
-    print("CLI, HTTP and WebAssembly match on", len(cases), "complete reports")
+    sample = root / "examples" / "timings.csv"
+    source = sample.read_bytes()
+    ref = json.loads(subprocess.check_output([exe, "replay", "-in", str(sample), "-format", "json"], timeout=30))
+    req = urllib.request.Request(base+"api/replay",data=source,headers={"Content-Type":"text/csv"})
+    with opener.open(req, timeout=30) as r:
+        assert json.load(r) == ref
+    assert json.loads(page.evaluate("s => window.queueWeaveReplay(s,'csv')", source.decode())) == ref
+    print("CLI, HTTP and WebAssembly match on", len(cases)+1, "complete reports")
 
 
 def live_checks(page, screenshots):

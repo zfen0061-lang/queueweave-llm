@@ -1,22 +1,27 @@
 # Verification record
 
-QueueWeave 1.0.0 was checked locally on Windows x64 with Go 1.27.5. The module sets Go 1.23 as its minimum. The checks below concern the included implementation and inputs. They do not certify deployment readiness. No external service was benchmarked.
+QueueWeave 1.1.0 was checked locally on Windows x64 with Go 1.27.5. The module sets Go 1.23 as its minimum. The checks below concern the included implementation and inputs. They do not certify deployment readiness. No external service was benchmarked.
 
 ## Automated checks
 
 | Check | Result and scope |
 | --- | --- |
-| Go test suite | [81 named top-level tests](../evidence/test-list.txt) passed across 10 native packages, excluding fuzz seed runs and nested subtests. No skipped top-level tests. |
+| Go test suite | [90 named top-level tests](../evidence/test-list.txt) passed across 10 native packages, excluding fuzz seed runs and nested subtests. No skipped top-level tests. |
 | Code quality | `gofmt -l .` had no output. `go vet ./...` passed. |
 | Concurrency | [Race detector](../evidence/race.txt) passed on all 10 native packages, with cgo and a compatible Clang toolchain. This checks the executed schedules. |
-| Browser parity | For eight scenarios and four example files, the CLI, native HTTP API and WebAssembly returned equal parsed reports, including every request, counter and quantile. |
+| Browser parity | For eight scenarios, four JSON files and a CSV file, the CLI, native HTTP API and WebAssembly returned equal parsed reports, including every request, counter and quantile. |
+| CSV workflow | Downloaded the template, re-imported it, changed four controls, verified FIFO, RR and DRR completed 2, 2 and 5 jobs, and checked that an invalid CSV kept the previous report intact. Exports now wait for outstanding control changes. |
 | Browser interaction | Headless Chromium checked both modes, English and Chinese, 320–1,440 px viewports, request lookup, keyboard details, zoom, exports, import round trips, malformed input, formula-like IDs and the validation preset. |
 | Live UI | Two five-request batches in a fresh server ended with 4 completions, 1 cancellation, 5 timeouts and zero waiting or active. SSE timing and client arrival order can vary. |
 | Evidence audit | The [independent Python check](../tests/audit_evidence.py) verifies four data extracts, reconstructs the public selection trace in Python, audits 1,671 aggregate rows and recomputes paired DRR results. |
 | Regression drill | A [controlled exercise](../tests/regression_lab.py) made the expired-tenant ordering test fail in a temporary copy. The same test passed on the original. [Transcript](../evidence/isolated-regression.txt) |
 | Build targets | Windows amd64 binaries were exercised. Go compiled the browser engine to js/wasm. Linux amd64 was cross-compiled, with no Linux execution claim. |
 
-[Per-package statement coverage](../evidence/coverage.txt) was 99.1% for scheduling, 97.0% for the gateway, 96.6% for the experiment layer and 92.6% for simulation. The offline builder's unit coverage was only 26.1%. Building and opening its output is an extra integration check, outside Go's unit coverage. The Windows default-browser launcher was not invoked by the automated tests. They started the native binary with `serve -port 0` and opened the address in a separate headless browser.
+[Per-package statement coverage](../evidence/coverage.txt) was 99.1% for scheduling, 97.0% for the gateway, 97.0% for the experiment layer and 92.6% for simulation. The offline builder's unit coverage was only 26.1%. Building and opening its output is an extra integration check, outside Go's unit coverage. The Windows default-browser launcher was not invoked by the automated tests. They started the native binary with `serve -port 0` and opened the address in a separate headless browser.
+
+One Windows test process stopped with a memory access fault in the Go runtime during `encoding/json.Unmarshal` in `TestLargeReplayExports` (20,000 rows). The failure did not recur in 5 repetitions with two Go processors, 20 repetitions with three, two further complete runs with three, or the race-detector run. The cause is unresolved. If you reproduce this, please share your Go version, OS and a synthetic reproducer. No private logs are needed.
+
+The four study transcripts were regenerated for 1.1.0. Their numerical contents are unchanged from 1.0.0. The microbenchmarks, regression drill and observed streamcheck transcript below are retained from the 1.0.0 study.
 
 ## Repeat the checks
 

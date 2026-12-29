@@ -35,7 +35,7 @@
   <div class="pagehead">
    <div><h1 data-t="title"></h1><p class="sub" data-t="subtitle"></p></div>
    <div class="actions">
-    <button class="btn" id="import"><i data-i="upload"></i><span data-t="import"></span></button><input type="file" id="file" accept=".json,application/json" hidden>
+    <button class="btn" id="import"><i data-i="upload"></i><span data-t="import"></span></button><input type="file" id="file" accept=".json,.csv,application/json,text/csv" hidden>
     <div class="menu-anchor">
      <button class="btn primary" id="export" aria-controls="exports" aria-expanded="false"><i data-i="download"></i><span data-t="export"></span><i data-i="down"></i></button>
      <div class="popup box" id="exports" hidden>
@@ -58,6 +58,7 @@
      <div id="arrivals"></div>
      <div class="row tiny"><span id="sample"></span><button class="quiet" id="shuffle"><i data-i="shuffle"></i><span id="seedLabel"></span></button></div>
      <button class="link" id="loadCase"><span data-t="case"></span><i data-i="arrow"></i></button>
+     <div><button class="link" id="csvTemplate" data-dl="timings"><i data-i="download"></i><span data-t="csvTemplate"></span></button></div>
     </div>
     <div class="block">
      <div id="params"></div>

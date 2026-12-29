@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	Version    = "1.0.0"
+	Version    = "1.1.0"
 	MaxBytes   = 6 << 20
 	MaxTenants = 64
 )
@@ -179,7 +179,15 @@ func Compare(c Config) (Comparison, error) {
 
 // ReplayJSON is intentionally also used by the WASM bridge. No separate JS simulator.
 func ReplayJSON(data []byte) ([]byte, error) {
-	c, err := Parse(data)
+	return compareJSON(Parse(data))
+}
+
+// ReplayCSV uses the same engine and response shape as a JSON replay.
+func ReplayCSV(data []byte) ([]byte, error) {
+	return compareJSON(ParseCSV(data))
+}
+
+func compareJSON(c Config, err error) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}

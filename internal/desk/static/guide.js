@@ -1,3 +1,10 @@
+const timingSample=`tenant,arrival_ms,start_ms,first_output_ms,end_ms,cost,deadline_ms,status
+batch,1710000000000,1710000000000,1710000000015,1710000000050,10,0,done
+batch,1710000000003,1710000000020,1710000000040,1710000000200,36,0,completed
+chat,1710000000005,1710000000010,1710000000014,1710000000032,3,95,done
+chat,1710000000011,1710000000032,1710000000035,1710000000044,2,90,done
+search,1710000000015,1710000000044,1710000000050,1710000000069,6,190,completed
+`;
 const demo={workers:1,queue:4,quantum:4,target_ms:65,trace:[
  {id:"A1",tenant:"batch",at_ms:0,cost:10,service_ms:50,first_ms:15,deadline_ms:0},
  {id:"A2",tenant:"batch",at_ms:3,cost:36,service_ms:180,first_ms:20,deadline_ms:0},
@@ -31,9 +38,11 @@ function renderGuide(){
  tr("换到超时压力，分别在队列上限 96 与 8 下运行。打开请求明细，检查哪类请求提前退出。","Compare queue caps 96 and 8 under Deadline pressure. Inspect which jobs exit early.")
  ])+
  step(5,tr("用自己的请求做回放","Bring a trace"),[
+ tr("从实验参数区下载 CSV 模板。只填已完成的请求，使用同一个时钟记录到达、开始执行、首次输出和结束。第 2 条请求等了 17 毫秒，导入后只保留 180 毫秒执行时间。","Download the timing CSV in the settings panel. Use one clock for arrival, dispatch, first output and completion. The second job waited 17 ms. Import keeps only its 180 ms of service."),
+ tr("文件名以 .csv 结尾。成本列省略时各请求按 1 计算。原 ID、提示词和其他额外列会被丢弃，租户使用别名。分享前请检查时间和业务量是否敏感。","Use a .csv file containing completed requests. Without a cost column every job costs 1. IDs and extra columns are discarded. Tenant names are replaced with aliases. Review timings and volumes before sharing."),
  tr("导入 UTF-8 JSON 数组或含 <code>trace</code> 的配置。上限 6 MiB、20,000 条、64 个租户。ID 唯一。所有时间均为整数毫秒。","Import a UTF-8 JSON array or a config with <code>trace</code>. Up to 6 MiB, 20,000 jobs and 64 tenants. Use unique IDs and integer milliseconds."),
  tr("<code>at_ms</code> 是到达时刻。<code>cost</code> 为 1–4096。<code>service_ms</code> 是占用槽位的时长。<code>first_ms</code> 从开始执行起算。<code>deadline_ms</code> 从到达起算，0 关闭。","<code>at_ms</code> is arrival time. <code>cost</code> is 1–4096. <code>service_ms</code> is worker occupancy. <code>first_ms</code> starts at dispatch. <code>deadline_ms</code> starts at arrival, 0 disables it."),
- tr("「可重放配置」包含全部请求及参数。结果 JSON 用于分析。导出的 CSV 包含三种策略的全部请求。","Replay input stores all requests and settings. Full results are for analysis. CSV covers all requests for all policies.")
+ tr("导出「可重放配置」保存输入与参数。导出的明细 CSV 是三种策略的结果表，重新导入请用配置 JSON。","Export Replay input to save all settings and jobs. The results CSV contains three separate schedules. Use the saved JSON for re-import.")
  ],`<div class="buttons"><button class="btn primary" id="tryDemo">${tr("载入 5 条示例","Load 5 jobs")}</button><button class="btn" id="saveDemo">${icon("download")}${tr("示例 JSON","Sample JSON")}</button></div>`)+
  step(6,tr("区分回放与实测","Replay and real streams"),[
  tr("实验回放由同一个 Go 引擎计算。离线页在浏览器内执行 WebAssembly，本机程序由 Go 服务计算。SHA-256 标识输入请求序列，复现还要保留参数和版本。","The same Go engine runs via WebAssembly offline or natively in the local server. SHA-256 identifies the trace. Retain settings and version as well."),

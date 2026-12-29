@@ -1,4 +1,4 @@
-QueueWeave 1.0.0 | Microsoft Azure 2023 arrivals | simulated service | one 8-minute window
+QueueWeave 1.1.0 | Microsoft Azure 2023 arrivals | simulated service | one 8-minute window
 queue 96 | tenant cap 0 | quantum 8 | target 500ms | p95 on completed only
 Azure = tenant median. Pooled = shared median. Oracle = hindsight only. See docs/azure.md.
 Workers   Estimate       Policy   Done  Reject   Hits   Rate     P95 ms    Chat hits   Code hits
