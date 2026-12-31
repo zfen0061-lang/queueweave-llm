@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	Version    = "1.1.0"
+	Version    = "1.2.0"
 	MaxBytes   = 6 << 20
 	MaxTenants = 64
 )

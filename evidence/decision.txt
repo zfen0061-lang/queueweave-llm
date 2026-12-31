@@ -1,4 +1,4 @@
-QueueWeave 1.1.0 | Azure 2023 public arrivals | simulated durations
+QueueWeave 1.2.0 | Azure 2023 public arrivals | simulated durations
 12 workers, 96 waiting slots, quantum 8, code weight 1, TTFT target 500 ms.
 Maximize all hits subject to at least FIFO chat hits. Tie: fewer rejections, then lower weight.
 FIFO has weight 0 in the selection rule. P95 includes completions only.
