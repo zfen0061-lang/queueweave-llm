@@ -1,8 +1,10 @@
 # Verification record
 
-QueueWeave 1.1.0 was checked locally on Windows x64 with Go 1.27.5. The module sets Go 1.23 as its minimum. The checks below concern the included implementation and inputs. They do not certify deployment readiness. No external service was benchmarked.
+QueueWeave 1.2.0 was checked locally on Windows x64 with Go 1.27.5. The module sets Go 1.23 as its minimum. For this release we reran the Go tests, formatting and vet checks, browser and engine comparisons, and the evidence audit. All eight built-in presets round-tripped through links with identical full reports. No external service was benchmarked.
 
-## Automated checks
+## Automated checks and recorded experiments
+
+The race, coverage, cross-compilation and regression drill records below come from earlier builds. The scheduling and service algorithms did not change in 1.2.0.
 
 | Check | Result and scope |
 | --- | --- |
@@ -12,6 +14,7 @@ QueueWeave 1.1.0 was checked locally on Windows x64 with Go 1.27.5. The module s
 | Browser parity | For eight scenarios, four JSON files and a CSV file, the CLI, native HTTP API and WebAssembly returned equal parsed reports, including every request, counter and quantile. |
 | CSV workflow | Downloaded the template, re-imported it, changed four controls, verified FIFO, RR and DRR completed 2, 2 and 5 jobs, and checked that an invalid CSV kept the previous report intact. Exports now wait for outstanding control changes. |
 | Browser interaction | Headless Chromium checked both modes, English and Chinese, 320–1,440 px viewports, request lookup, keyboard details, zoom, exports, import round trips, malformed input, formula-like IDs and the validation preset. |
+| Replay links | The [browser check](../tests/browser_smoke.py) opened a 3,921-arrival replay at 320 px, changed weights in both directions and reproduced a second preset’s complete report. It also checked malformed fragments, private imports and a simulated clipboard denial in both modes. |
 | Live UI | Two five-request batches in a fresh server ended with 4 completions, 1 cancellation, 5 timeouts and zero waiting or active. SSE timing and client arrival order can vary. |
 | Evidence audit | The [independent Python check](../tests/audit_evidence.py) verifies four data extracts, reconstructs the public selection trace in Python, audits 1,671 aggregate rows and recomputes paired DRR results. |
 | Regression drill | A [controlled exercise](../tests/regression_lab.py) made the expired-tenant ordering test fail in a temporary copy. The same test passed on the original. [Transcript](../evidence/isolated-regression.txt) |
@@ -21,7 +24,16 @@ QueueWeave 1.1.0 was checked locally on Windows x64 with Go 1.27.5. The module s
 
 One Windows test process stopped with a memory access fault in the Go runtime during `encoding/json.Unmarshal` in `TestLargeReplayExports` (20,000 rows). The failure did not recur in 5 repetitions with two Go processors, 20 repetitions with three, two further complete runs with three, or the race-detector run. The cause is unresolved. If you reproduce this, please share your Go version, OS and a synthetic reproducer. No private logs are needed.
 
-The four study transcripts were regenerated for 1.1.0. Their numerical contents are unchanged from 1.0.0. The microbenchmarks, regression drill and observed streamcheck transcript below are retained from the 1.0.0 study.
+The four study transcripts were regenerated for 1.1.0. Their numerical contents are unchanged from 1.0.0. We ran the frozen selection rule again for 1.2.0. Only the version in [the decision record](../evidence/decision.txt) changed. The microbenchmarks, regression drill and observed streamcheck transcript below are retained from the 1.0.0 study.
+
+## Replay links
+
+[Open the 3,921 arrivals at chat weight 24](https://zfen0061-lang.github.io/queueweave-llm/#replay=azure-later&lang=en&workers=12&chat=24) or [try equal weights](https://zfen0061-lang.github.io/queueweave-llm/#replay=azure-later&lang=en&workers=12&chat=1). Both links use the same 12 workers and 500 ms target. The browser runs the Go engine again with the selected settings.
+
+* **Share** builds a link to the public lab from an allowlist of presets, languages, policies and numeric controls. It leaves out the current page address, file paths, request IDs, searches and trace rows. The preview lets you inspect the summary and link before copying.
+* Opening a valid replay link keeps its fragment in sync with later control changes. Starting with the plain lab address leaves the address unchanged. Unknown settings, duplicate keys and out-of-range values invalidate the whole replay link.
+* Imported JSON or CSV cannot generate a replay link, even if the input names a preset. Changing the workload can carry over settings. Use **Reset** or **Replay 3,921 public arrivals** to start fresh. File exports can still contain private values.
+* A link uses the current public build. For a durable record, save the release version and **Replay input** JSON. Keep those files local if the input is sensitive.
 
 ## Repeat the checks
 

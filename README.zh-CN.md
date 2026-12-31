@@ -1,12 +1,12 @@
 # QueueWeave LLM
 
-**用同一组流式请求，比较谁先得到服务、谁会超时，以及哪些请求被拒绝。**
+**让总达标数多 65 条，代价是对话达标数少 612 条，你会怎么选？** 用 3,921 条公开请求对比三种调度策略，服务时长采用模拟值。
 
-[在线试用](https://zfen0061-lang.github.io/queueweave-llm/) · [下载与版本](https://github.com/zfen0061-lang/queueweave-llm/releases/latest) · [English](README.md) · [实验方法](docs/azure.md) · [验证记录](docs/verification.md)
+[**直接重放这组实验**](https://zfen0061-lang.github.io/queueweave-llm/#replay=azure-later&lang=zh&workers=12&chat=24) · [下载与版本](https://github.com/zfen0061-lang/queueweave-llm/releases/latest) · [English](README.md) · [实验方法](docs/azure.md) · [验证记录](docs/verification.md)
 
-QueueWeave 是一个 Go 多租户调度实验台。它把两个问题分开验证。确定性回放用同一组输入比较调度结果，本机 HTTP 服务用真实并发连接检验排队、流式传输、取消与资源回收。二者共用一份[队列实现](internal/sched/queue.go)。
+点击「试试对话权重 1」。从权重 24 切到 1，总达标数从 1,644 升至 1,709，对话达标数从 1,500 降至 888。达标要求请求在 500 毫秒内收到首次输出且最终完成。无需注册、模型或 API 密钥。
 
-**30 秒试用**　打开[实验台](https://zfen0061-lang.github.io/queueweave-llm/)，点击「复现实验 · 3,921 条公开请求」。把对话权重从 24 改成 1。观察总达标率和对话达标数分别往哪个方向变。
+点击「分享」可以只复制链接，也可以带上实验结果。对方打开后，浏览器会重新计算。链接只包含内置场景、语言、策略和数值设置。导入文件后，沿用其参数的实验也不会生成分享链接。
 
 **换成自己的日志**　在实验台下载[时间戳 CSV 模板](examples/timings.csv)，选择「导入 JSON / CSV」。设 1 个并发槽位、4 个排队名额、65 毫秒目标和 4 个配额单位。样例中 FIFO 完成 2 条，DRR 完成 5 条。导入时自动扣除原排队时间并替换租户名。[查看格式和适用范围](docs/timings.md#用自己的日志回放)
 
@@ -15,6 +15,8 @@ QueueWeave 是一个 Go 多租户调度实验台。它把两个问题分开验�
 ![QueueWeave 离线实验台的双时间线与租户指标](docs/console.png)
 
 ## 一项可以被反驳的结果
+
+QueueWeave 是一个 Go 多租户调度实验台。确定性回放用同一组输入比较调度结果，本机 HTTP 服务用真实并发连接检验排队、流式传输、取消与资源回收。二者共用一份[队列实现](internal/sched/queue.go)。
 
 假设交互式对话有最低服务要求。能否保证对话达标数不低于 FIFO，同时让更多请求在 500 毫秒内收到首次输出且最终完成？
 

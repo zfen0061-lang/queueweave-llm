@@ -1,20 +1,22 @@
 # QueueWeave LLM
 
-A local Go lab for deciding which request gets a scarce streaming worker. Compare FIFO, per-tenant round robin and weighted deficit round robin on identical arrivals. Then use a separate loopback service to exercise cancellation and slow or overloaded clients.
+**Would you trade 612 chat hits for 65 more hits overall?** Replay the same 3,921 public LLM arrivals under three scheduling policies. Service times are simulated.
 
-[**Open the live playground**](https://zfen0061-lang.github.io/queueweave-llm/) · [Downloads](https://github.com/zfen0061-lang/queueweave-llm/releases/latest) · [中文](README.zh-CN.md) · [Evidence](docs/verification.md) · [Data](docs/azure.md)
+[**Replay the experiment**](https://zfen0061-lang.github.io/queueweave-llm/#replay=azure-later&lang=en&workers=12&chat=24) · [Downloads](https://github.com/zfen0061-lang/queueweave-llm/releases/latest) · [中文](README.zh-CN.md) · [Evidence](docs/verification.md) · [Data](docs/azure.md)
 
-**Try it in 30 seconds.** Choose **EN** and **Replay 3,921 public arrivals**. Lower the chat weight from 24 to 1. The overall hit rate rises while fewer chat requests hit their target. No API key, model or sign-up required.
+Choose **Try chat weight 1**. Total hits rise from 1,644 to 1,709, while chat hits fall from 1,500 to 888. A hit means the first token arrived within 500 ms and the request finished. No API key, model or sign-up required.
+
+**Share** copies a link or the result with its link. The recipient’s browser reruns the preset. File imports and settings inherited from them cannot generate links. [What goes into a link](docs/verification.md#replay-links)
 
 **Try your own timings.** Download the [five-row CSV template](examples/timings.csv) or choose **Download timing CSV** in the lab. Select **Import JSON / CSV**. Set one worker, four waiting slots, a 65 ms target and quantum 4. FIFO completes 2 jobs and DRR completes 5. The importer subtracts the original wait and replaces tenant labels. [Column guide and limits](docs/timings.md)
 
 For native streams, run `go run ./cmd/queueweave serve -port 0` from the source root and open the printed loopback address.
 
-![Public-arrival validation experiment](docs/validation.png)
+[![Comparing 3,921 public arrivals at chat weight 24 with FIFO](docs/validation.png)](https://zfen0061-lang.github.io/queueweave-llm/#replay=azure-later&lang=en&workers=12&chat=24)
 
 ## One decision, two costs
 
-Can we serve more requests within 500 ms of arrival without reducing the number of chat hits relative to FIFO? A hit requires a first output by the target and eventual completion.
+QueueWeave uses Go to compare FIFO, per-tenant round robin and weighted deficit round robin (DRR). Can we increase total hits while keeping at least as many chat hits as FIFO?
 
 The experiment uses public Azure 2023 invocation times and token counts. A simple, explicit formula assigns simulated service durations. Two service classes act as tenants. The first two minutes calibrate cost estimates. Eight minutes select a weight. A later eight-minute block checks it without refitting.
 
