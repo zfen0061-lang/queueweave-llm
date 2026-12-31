@@ -20,6 +20,11 @@ const texts = {
  "azure-later":["Azure · 后续验证","Azure · Validation"],
  "azure-laterDesc":["后续 8 分钟，使用早期校准的分组成本。到达时间公开，服务时长为模拟值。","Next 8 min. Public arrivals, historical estimates and simulated service."],
  case:["复现实验 · 3,921 条公开请求","Replay 3,921 public arrivals"],
+ share:["分享","Share"],shareTitle:["分享实验回放","Share a replay"],
+ shareHint:["链接只含内置场景、语言、策略和数值设置。打开后在对方浏览器中重新计算。","The link contains only a preset, language, policy and numeric settings. Opening it reruns the experiment in the reader’s browser."],
+ privateNote:["导入的文件和沿用其设置的实验不会生成链接。点「重置」或重新载入 3,921 条公开请求，即可分享内置实验。","Links are off for imports and any settings carried over from them. Reset or replay the 3,921 public arrivals to share a built-in experiment."],
+ copyLink:["仅复制链接","Copy link"],copyResult:["复制结果和链接","Copy result and link"],
+ source:["在 GitHub 查看源码","View source on GitHub"],
  baseline:["FIFO 先到先服务","FIFO · First in, first out"],timeline:["执行时间线","Execution timeline"],tenants:["各租户表现","Tenant breakdown"],allRequests:["查看请求","Inspect requests"],clear:["清除","Clear"],
  burst:["批处理突发","Batch burst"],steady:["平稳流量","Steady flow"],deadline:["超时压力","Deadline pressure"],skew:["成本低估","Underpriced work"],custom:["导入的数据","Imported trace"],
  burstDesc:["长任务集中到达，随后是对话与检索。","A wave of long jobs precedes chat and search requests."],
@@ -35,6 +40,7 @@ const texts = {
 };
 const t = key => texts[key] ? texts[key][english?1:0] : key;
 const paths = {
+ link:"M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.8",
  lab:"M3 4h18v16H3z M7 9h5m3 0h3M7 15h2m3 0h6",list:"M8 6h13M8 12h13M8 18h13M3 6h.2M3 12h.2M3 18h.2",
  book:"M12 6c-3-2-6-2-10-2v14c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v14",pulse:"M2 12h5l3-9 4 18 3-9h5",
  arrow:"M4 12h16m-6-6 6 6-6 6",down:"m6 9 6 6 6-6",right:"m9 6 6 6-6 6",left:"m15 6-6 6 6 6",
@@ -58,7 +64,16 @@ function tag(name){return `<span class="tag" title="${esc(name)}">${swatch(name)
 function active(p=policy){return book.runs.find(r=>r.policy===p)}
 function names(){return book.runs[0].tenants.map(g=>g.name)}
 function focusNames(){return ["chat","search","batch"].filter(k=>names().includes(k)).concat(names().filter(k=>!["chat","search","batch"].includes(k)))}
-function defaults(){return {scenario:"burst",seed:17,workers:4,queue:96,per_tenant:0,quantum:8,target_ms:500,weights:{}}}
+function defaults(changes={}){
+ const c={scenario:"burst",seed:17,workers:4,queue:96,per_tenant:0,quantum:8,target_ms:500,weights:{},...changes};
+ publicConfigs.add(c);
+ return c;
+}
+function restoreConfig(){
+ cfg={...book.config,weights:{...book.config.weights}};
+ if(cfg.scenario==="custom")cfg.trace=book.trace;
+ if(publicConfigs.has(book.config))publicConfigs.add(cfg);
+}
 function stopError(){ $("error").hidden=true }
 function reportError(s){$("error").textContent=s;$("error").hidden=false;window.scrollTo(0,0)}
 function notify(s){clearTimeout(notifyTimer);$("toast").textContent=s;$("toast").hidden=false;notifyTimer=setTimeout(()=>$("toast").hidden=true,2800)}
@@ -162,6 +177,8 @@ async function engine(src,csv){
 // and an HTTP round trip. Do not export the previous experiment during it.
 function computing(active){
  $("export").disabled=active||!book;
+ $("share").disabled=$("swapWeight").disabled=active||!book;
+ if(active)closeShare();
  $("export").setAttribute("aria-busy",String(active));
  each("[data-dl]:not([data-dl=timings])",b=>b.disabled=active||!book);
  if(active){$("exports").hidden=true;$("export").setAttribute("aria-expanded","false")}
@@ -177,6 +194,7 @@ async function run(customText,initial=false,csv=false){
  const n=++requestNo;
  computing(true);
  pause();
+ const trusted=customText===undefined&&publicConfigs.has(cfg);
  const src=customText??JSON.stringify(cfg);
  try{
   const data=await engine(src,csv);
@@ -185,8 +203,8 @@ async function run(customText,initial=false,csv=false){
   const old=book;
   const newTrace=!old||data.trace_sha256!==old.trace_sha256;
   book=data;
-  cfg={...data.config,weights:{...data.config.weights}};
-  if(cfg.scenario==="custom")cfg.trace=data.trace;
+  if(trusted)publicConfigs.add(data.config);
+  restoreConfig();
   if(newTrace){selected=data.trace.findIndex(r=>r.tenant==="chat");if(selected<0)selected=0}
   workerPage=0;
   fraction=1;
@@ -204,7 +222,7 @@ async function run(customText,initial=false,csv=false){
  }catch(e){
   if(n!==requestNo)return;
   $("startup").hidden=true;
-  if(book){cfg={...book.config,weights:{...book.config.weights}};if(cfg.scenario==="custom")cfg.trace=book.trace;controls();weightControls()}
+  if(book){restoreConfig();controls();weightControls()}
   reportError(tr("无法运行实验 · ","Experiment failed · ")+e.message);
  }finally{
   if(n===requestNo)computing(false);
@@ -222,6 +240,10 @@ function wire(){
  };
  $("estimate").onchange=()=>{cfg.scenario=$("estimate").value;run()};
  $("loadCase").onclick=loadCase;
+ $("swapWeight").onclick=()=>{
+  cfg.weights.chat=(book.config.weights?.chat??1)===24?1:24;
+  run();
+ };
  $("shuffle").onclick=()=>{cfg.seed=(cfg.seed+1)%2147483648;controls();run()};
  $("reset").onclick=()=>{policy="drr";cfg=defaults();resetFilters();logPolicy("drr");$("advanced").open=false;controls();run()};
  each("[data-p]",b=>b.onclick=()=>{policy=b.dataset.p;renderStudy()});
@@ -237,8 +259,7 @@ function wire(){
    if(id===requestNo)await run(raw,false,/\.csv$/i.test(file.name));
   }catch(err){
    if(id===requestNo){
-    cfg={...book.config,weights:{...book.config.weights}};
-    if(cfg.scenario==="custom")cfg.trace=book.trace;
+    restoreConfig();
     controls();weightControls();computing(false);reportError(err.message);
    }
   }
@@ -251,12 +272,12 @@ function wire(){
  document.addEventListener("click",e=>{if(!e.target.closest(".menu-anchor"))hideMenu()});
  document.addEventListener("keydown",e=>{if(e.key==="Escape")hideMenu()});
  each("[data-dl]",b=>b.onclick=()=>{hideMenu();download(b.dataset.dl)});
- wirePlot();wireLog();
+ wirePlot();wireLog();wireShare();
 }
 function loadCase(){
  policy="drr";logPolicy(policy);resetFilters();
- cfg={...defaults(),scenario:"azure-later",workers:12,weights:{chat:24,code:1}};
- controls();$("advanced").open=true;run();showView("lab");
+ cfg=defaults({scenario:"azure-later",workers:12,weights:{chat:24,code:1}});
+ controls();$("advanced").open=window.innerWidth>930;run();showView("lab");
 }
 async function boot(){
  try{
@@ -266,7 +287,7 @@ async function boot(){
    const loaded=await WebAssembly.instantiate(bytes,go.importObject);
    go.run(loaded.instance).catch(e=>reportError(e.message));
   }
-  cfg=defaults();wire();await run(undefined,true);
+  wire();await openReplay(true);
  }catch(e){$("startup").hidden=true;reportError("QueueWeave · "+e.message)}
 }
 window.addEventListener("DOMContentLoaded",boot);

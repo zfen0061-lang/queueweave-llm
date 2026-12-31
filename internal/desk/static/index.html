@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="x-dns-prefetch-control" content="off">
 <title>QueueWeave · 调度实验台</title>
+<meta name="description" content="Replay 3,921 public LLM arrivals and compare chat latency, target hits and rejections under FIFO, round robin and weighted DRR. Simulated service in your browser.">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%235346da' rx='11'/%3E%3Cpath d='M7 13h8l10 14h8M7 27h8l10-14h8' stroke='white' fill='none' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="app.css">
@@ -33,9 +35,10 @@
  <div id="error" hidden role="alert"></div>
  <section id="lab" hidden>
   <div class="pagehead">
-   <div><h1 data-t="title"></h1><p class="sub" data-t="subtitle"></p></div>
+   <div><h1 data-t="title"></h1><p class="sub" id="studySubtitle"></p></div>
    <div class="actions">
     <button class="btn" id="import"><i data-i="upload"></i><span data-t="import"></span></button><input type="file" id="file" accept=".json,.csv,application/json,text/csv" hidden>
+    <button class="btn" id="share" aria-haspopup="dialog"><i data-i="link"></i><span data-t="share"></span></button>
     <div class="menu-anchor">
      <button class="btn primary" id="export" aria-controls="exports" aria-expanded="false"><i data-i="download"></i><span data-t="export"></span><i data-i="down"></i></button>
      <div class="popup box" id="exports" hidden>
@@ -76,7 +79,10 @@
      <div class="segments" id="policies"><button data-p="rr" aria-pressed="false">RR</button><button data-p="drr" aria-pressed="true">DRR</button></div>
     </div>
     <div class="kpis" id="kpis" aria-live="polite"></div>
-    <div class="note" id="caseNotice" hidden></div>
+    <div class="note" id="caseNotice" hidden>
+     <div id="caseResult" aria-live="polite"></div>
+     <button class="link" id="swapWeight"></button>
+    </div>
     <div class="box timeline">
      <div class="row t-head"><h2 data-t="timeline"></h2><div id="legend"></div></div>
     <div id="windowTools"><div id="timeWindow" hidden></div><div id="workerWindow" hidden></div></div>
@@ -114,9 +120,31 @@
  </section>
  <section id="live" hidden></section>
  <section id="guide" hidden></section>
- <footer><span id="foot"></span><span id="digest" class="num"></span></footer>
+ <footer>
+  <span id="foot"></span>
+  <a href="https://github.com/zfen0061-lang/queueweave-llm" target="_blank" rel="noopener noreferrer" data-t="source">GitHub</a>
+  <span id="digest" class="num"></span>
+ </footer>
 </main>
 <dialog id="detail"><div id="detailBody"></div></dialog>
+<dialog id="shareDialog" aria-labelledby="shareTitle">
+ <div class="dialogInner">
+  <div class="row">
+   <h2 id="shareTitle" data-t="shareTitle"></h2>
+   <button class="quiet" id="closeShare"><i data-i="close"></i></button>
+  </div>
+  <p id="privateNote" class="sub" data-t="privateNote" hidden></p>
+  <div id="shareContent" hidden>
+   <p class="sub" data-t="shareHint"></p>
+   <textarea id="shareText" readonly spellcheck="false" rows="6" aria-labelledby="shareTitle"></textarea>
+   <div class="row">
+    <button class="btn" id="copyLink" data-t="copyLink"></button>
+    <button class="btn primary" id="copyResult" data-t="copyResult"></button>
+   </div>
+   <div class="small" id="copyStatus" role="status"></div>
+  </div>
+ </div>
+</dialog>
 <div id="toast" hidden role="status"></div>
 <script src="app.js"></script>
 </body></html>

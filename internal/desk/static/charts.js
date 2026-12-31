@@ -66,20 +66,30 @@ function renderTenants(a,b){
  const cohort=tr("达标率以全部请求为分母，P95 仅统计已完成请求。","Hit rates include all arrivals. P95 covers completions only.");
  $("takeaway").innerHTML=icon("info")+"<span>"+hits+tr("，",". ")+tail+" "+cohort+"</span>";
 }
+function renderCase(a,b){
+ const c=book.config,w=c.weights?.chat??1;
+ const demo=publicConfigs.has(c)&&c.scenario==="azure-later"&&policy==="drr"&&c.workers===12&&c.queue===96&&c.per_tenant===0&&c.target_ms===500&&c.quantum===8&&[1,24].includes(w)&&(c.weights?.code??1)===1;
+ $("caseNotice").hidden=!demo;
+ $("loadCase").hidden=demo;
+ $("studySubtitle").textContent=demo?tr(
+  `${fmt(a.overall.total)} 条公开请求 · 模拟服务时长 · 首响应目标 ${ms(c.target_ms)}`,
+  `${fmt(a.overall.total)} public arrivals · Simulated service · ${ms(c.target_ms)} first-token target`):t("subtitle");
+ if(!demo)return;
+ const signed=n=>(n>0?"+":"")+fmt(n);
+ const chat=run=>run.tenants.find(z=>z.name==="chat").slo_hits;
+ const hits=signed(a.overall.slo_hits-b.overall.slo_hits),chatHits=signed(chat(a)-chat(b));
+ const rejections=signed(a.overall.rejected-b.overall.rejected),next=w===24?1:24;
+ $("caseResult").textContent=tr(
+  `对话权重 ${w}，代码权重 1。与 FIFO 相比，达标总数 ${hits}，其中对话 ${chatHits}。拒绝数 ${rejections}。${w===24?"权重 24 由较早的流量选定。":"对话请求达标数是否低于 FIFO？"}`,
+  `Chat weight ${w}, code weight 1. Compared with FIFO, total hits ${hits}, chat hits ${chatHits}, rejections ${rejections}. ${w===24?"Weight 24 came from earlier traffic.":"Do chat hits still match FIFO?"}`);
+ $("swapWeight").textContent=tr(`试试对话权重 ${next}`,`Try chat weight ${next}`);
+}
 function renderStudy(){
  const a=active(),b=active("fifo"),x=a.overall,y=b.overall,ns=focusNames();
  const scenario=book.config.scenario;
  $("desc").textContent=t(scenario==="azure-oracle"?"oracleDesc":scenario==="azure-pooled"?"azureDesc":scenario+"Desc");
- const c=book.config;
- const frozen=scenario==="azure-later"&&policy==="drr"&&c.workers===12&&c.queue===96&&c.per_tenant===0&&c.target_ms===500&&c.quantum===8&&c.weights?.chat===24&&(c.weights?.code??1)===1;
- $("caseNotice").hidden=!frozen;
- $("loadCase").hidden=frozen;
- if(frozen){
-  const hits=x.slo_hits-y.slo_hits,rejections=x.rejected-y.rejected;
-  $("caseNotice").innerHTML=icon("info")+"<span>"+tr(
-   `先用第一段流量选定对话权重 24，再用后续 8 分钟检验。比 FIFO 多 ${hits} 条达标，也多拒绝了 ${rejections} 条。把对话权重改为 1，观察谁会受益。`,
-   `Chat weight 24 was selected on earlier traffic. In the next 8 min, ${hits} more jobs hit the target than FIFO, with ${rejections} extra rejections. Try a chat weight of 1.`)+"</span>";
- }
+ renderCase(a,b);
+ syncSharedTab();
  $("seedLabel").textContent="Seed "+book.config.seed;
  $("sample").textContent=tr(`${fmt(x.total)} 条请求 · ${ns.length} 租户`,`${fmt(x.total)} requests · ${ns.length} tenants`);
  $("digest").textContent="SHA-256  "+book.trace_sha256.slice(0,12)+"…";

@@ -46,6 +46,15 @@ def load(page, data):
     )
 
 
+def expect_private(page):
+    page.locator("#share").click()
+    expect(page.locator("#privateNote")).to_be_visible()
+    expect(page.locator("#shareText")).to_have_value("")
+    expect(page.locator("#copyLink")).to_be_hidden()
+    expect(page.locator("#copyResult")).to_be_hidden()
+    page.keyboard.press("Escape")
+
+
 def replay_checks(page, target, offline, screenshots):
     page.goto(target)
     expect(page.locator("#lab")).to_be_visible(timeout=25000)
@@ -105,7 +114,10 @@ def replay_checks(page, target, offline, screenshots):
     page.locator("#w0").fill("1")
     page.locator("#w0").press("Tab")
     expect(page.locator("#kpis")).to_contain_text("43.6%",timeout=20000)
-    expect(page.locator("#caseNotice")).to_be_hidden()
+    expect(page.locator("#caseNotice")).to_contain_text("chat hits -149")
+    page.locator("#swapWeight").click()
+    expect(page.locator("#caseNotice")).to_contain_text("chat hits +463", timeout=20000)
+    expect(page.locator("#w0")).to_have_value("24")
     page.locator("#reset").click()
     expect(page.locator("#sample")).to_contain_text("83 requests")
     original = json.loads(download(page, "json"))
@@ -115,6 +127,7 @@ def replay_checks(page, target, offline, screenshots):
     restored = json.loads(download(page, "json"))
     assert original["runs"] == restored["runs"]
     assert original["trace_sha256"] == restored["trace_sha256"]
+    expect_private(page)
     # Apply a real CSV template in both modes, then try to replace it with
     # an incomplete call. The previous valid replay must remain available.
     with page.expect_download() as capture:
@@ -144,7 +157,7 @@ def replay_checks(page, target, offline, screenshots):
         const field = document.getElementById('n-quantum');
         field.value = '4';
         field.dispatchEvent(new Event('change'));
-        return document.getElementById('export').disabled;
+        return ['export', 'share', 'swapWeight'].every(id => document.getElementById(id).disabled);
     }""")
     expect(page.locator("#export")).to_be_enabled()
     expect(page.locator("#kpis")).to_contain_text("60.0%")
@@ -153,6 +166,7 @@ def replay_checks(page, target, offline, screenshots):
         "workers":1, "queue":4, "target_ms":65, "quantum":4
     }, tuned["config"]
     assert [r["overall"]["completed"] for r in tuned["runs"]] == [2,2,5]
+    expect_private(page)
     import_csv(template.replace(b"completed", b"cancelled"))
     expect(page.locator("#error")).to_contain_text("CSV line 3")
     previous = json.loads(download(page, "json"))
@@ -163,6 +177,7 @@ def replay_checks(page, target, offline, screenshots):
     load(page, json.dumps([row]).encode())
     expect(page.locator("#selected")).to_contain_text(row["id"])
     assert page.locator("#selected canvas").count() == 0
+    expect_private(page)
     expect(page.locator("#kpis .kpi-main strong").nth(1)).to_have_text("—")
     log = list(csv.DictReader(io.StringIO(download(page, "csv").decode("utf-8-sig"))))
     assert len(log) == 3 and all(r["id"] == "'" + row["id"] and r["status"] == "timeout" for r in log)
@@ -182,6 +197,84 @@ def replay_checks(page, target, offline, screenshots):
     for width in (320, 390, 768, 1024, 1440):
         page.set_viewport_size({"width": width, "height": 920})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+
+
+def share_checks(page, target):
+    # Use the local app in place of the public host. Never touch the system clipboard.
+    public = "https://zfen0061-lang.github.io/queueweave-llm/"
+    case = "#replay=azure-later&lang=en&workers=12&chat=24"
+    page.set_viewport_size({"width": 320, "height": 740})
+    page.goto(target + "?private-referrer=local" + case)
+    expect(page.locator("#caseNotice")).to_contain_text("chat hits +463", timeout=25000)
+    expect(page.locator("#swapWeight")).to_be_in_viewport()
+    page.evaluate("""() => Object.defineProperty(navigator, 'clipboard', {
+        configurable: true, value: {writeText: async text => {window.copied = text}}
+    }) && true""")
+    page.locator("#share").click()
+    share = page.locator("#shareText")
+    text = share.input_value()
+    assert text.endswith("\n\n"+public+case) and "private-referrer" not in text
+    assert all(s in text for s in ("simulated", "1,644 vs 1,187", "1,500 vs 1,037",
+                                   "291 vs 183", "9,019 ms vs 4,215 ms"))
+    page.locator("#copyLink").click()
+    assert page.evaluate("window.copied") == public+case
+    page.locator("#copyResult").click()
+    assert page.evaluate("window.copied") == text
+    page.evaluate("() => {delete navigator.clipboard; Object.defineProperty(navigator,'clipboard',{value:null})}")
+    page.locator("#copyLink").click()
+    expect(page.locator("#copyStatus")).to_contain_text("Text selected")
+    assert share.evaluate("t => t.value.slice(t.selectionStart,t.selectionEnd)") == public+case
+    page.locator("#closeShare").click()
+    assert public+case in download(page, "md").decode()
+    page.locator("#swapWeight").click()
+    expect(page.locator("#caseNotice")).to_contain_text("chat hits -149", timeout=20000)
+    assert page.url.endswith(case.replace("chat=24", "chat=1"))
+    page.locator("#lang").click()
+    page.locator("#share").click()
+    assert "模拟服务时长" in share.input_value() and "lang=zh" in share.input_value()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.keyboard.press("Escape")
+
+    # A link specifies the experiment, not a particular policy's saved scores.
+    custom = ("#replay=deadline&lang=en&policy=rr&workers=3&queue=15&target_ms=74"
+              "&per_tenant=4&quantum=5&seed=0&chat=2&search=7&batch=3")
+    page.goto(target + "?private-referrer=local" + custom)
+    expect(page.locator("#scenario")).to_have_value("deadline")
+    expect(page.locator("[data-p=rr]")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#caseNotice")).to_be_hidden()
+    original = json.loads(download(page, "json"))
+    assert original["config"] == dict(scenario="deadline", seed=0, workers=3, queue=15,
+                                      target_ms=74, per_tenant=4, quantum=5,
+                                      weights=dict(chat=2, search=7, batch=3))
+    page.locator("#share").click()
+    link = share.input_value().splitlines()[-1]
+    assert link == public+custom
+    page.goto(target+link.removeprefix(public))
+    expect(page.locator("#lab")).to_be_visible(timeout=25000)
+    assert json.loads(download(page, "json")) == original
+    for invalid in ("custom", "steady&workers=0", "steady&workers=3&workers=4", "steady&chat=65",
+                    "steady&target_ms=4e3", "steady&trace=1", "steady&__proto__=1", "steady&x="+"2"*400):
+        page.goto(target+"#replay="+invalid)
+        expect(page.locator("#error")).to_contain_text("Invalid replay link")
+        expect(page.locator("#scenario")).to_have_value("deadline")
+    page.goto(target + case)
+    expect(page.locator("#sample")).to_contain_text("3,921", timeout=20000)
+    # Imported settings can name a built-in preset and carry arbitrary weight keys.
+    load(page, b'{"scenario":"burst","workers":6,"weights":{"private-label":2}}')
+    expect(page.locator("#n-workers")).to_have_value("6")
+    expect_private(page)
+    assert "#" not in page.url and public not in download(page, "md").decode()
+    page.locator("#scenario").select_option("steady")
+    expect(page.locator("#sample")).to_contain_text("110 requests")
+    expect_private(page)
+    page.locator("#reset").click()
+    page.locator("#share").click()
+    assert share.input_value().endswith(public+"#replay=burst&lang=en")
+    assert "#" not in page.url
+    page.keyboard.press("Escape")
+    page.set_viewport_size({"width": 1440, "height": 1000})
+    page.locator("#lang").click()
+    print("Public replay links, private imports, mobile layout and clipboard fallback passed")
 
 
 def compare_engines(page, exe, base):
@@ -255,6 +348,7 @@ def main():
             page.on("request", lambda r: errors.append(r.url[:70]) if
                     r.url.startswith(("http:", "https:")) and (offline or not r.url.startswith(base)) else None)
             replay_checks(page, url, offline, args.screenshots)
+            share_checks(page, url)
             if offline:
                 compare_engines(page, exe, base)
             else:

@@ -19,13 +19,14 @@ function csvReport(){
  return "\uFEFF"+rows.join("\r\n")+"\r\n";
 }
 function summaryText(){
- const c=book.config;
+ const c=book.config,link=replayLink();
  const rows=book.runs.map(run=>{
   const x=run.overall;
   return "| "+[run.policy.toUpperCase(),x.completed+"/"+x.total,x.slo_hits+" ("+percent(x)+")",ms(x.first_p95_ms),run.max_waiting,x.timed_out,x.rejected].join(" | ")+" |";
  });
  return ["# QueueWeave · "+t("title"),"",tr("虚拟时钟回放。时长由输入给定，未调用推理模型。","Virtual-time replay with supplied durations. No inference engine was called."),"",
   "- QueueWeave "+book.version+" · "+t(c.scenario)+(c.scenario==="custom"||c.scenario.startsWith("azure")?"":" · Seed "+c.seed),
+  ...(link?["- ["+tr("在浏览器中重放此设置","Replay these settings in the browser")+"]("+link+")"]:[]),
   ...(c.scenario.startsWith("azure")?[azureCredit]:[]),
   "- Trace SHA-256 \x60"+book.trace_sha256+"\x60",
   "- "+t("workers")+" "+c.workers+" · "+t("queue")+" "+c.queue+" · "+t("per_tenant")+" "+c.per_tenant+" · "+t("quantum")+" "+c.quantum+" · "+t("target_ms")+" "+ms(c.target_ms),"",
